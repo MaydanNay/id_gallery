@@ -14,8 +14,10 @@ dist-ssr
 .env
 .env.*
 !.env.example
+!.env.docker.example
 uploads
 !uploads/.gitkeep
+.data/
 
 # Исходники логотипов/шрифтов (в репо — готовые файлы из public/)
 лого без фона ID Gallery/
@@ -33,3 +35,8 @@ uploads
 *.njsproj
 *.sln
 *.sw?
+
+# браузерные тесты: сохранённый вход и отчёты
+e2e/.auth/
+test-results/
+playwright-report/

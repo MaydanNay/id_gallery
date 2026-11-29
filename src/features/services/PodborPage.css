@@ -1,0 +1,282 @@
+.services-page {
+  --svc-gutter: clamp(1.25rem, 5vw, 6rem);
+  background: var(--color-snow);
+  color: var(--color-ink);
+}
+
+/* —— Первый экран —— */
+.services-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 80svh;
+  min-height: 520px;
+  overflow: hidden;
+  background: var(--color-ink);
+  color: var(--color-snow);
+}
+
+.services-hero__img {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.services-hero__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--color-ink) 72%, transparent) 0%,
+    color-mix(in srgb, var(--color-ink) 28%, transparent) 55%,
+    color-mix(in srgb, var(--color-ink) 12%, transparent) 100%
+  );
+}
+
+.services-hero__content {
+  position: relative;
+  z-index: 2;
+  padding: 0 var(--svc-gutter) 10vh;
+}
+
+.services-hero__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-h1);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--color-snow);
+}
+
+.services-hero__intro {
+  max-width: 52ch;
+  margin: 1.25rem 0 0;
+  font-family: var(--font-body);
+  font-size: var(--text-body-lg);
+  font-weight: 300;
+  line-height: var(--leading-body);
+  color: var(--color-snow);
+}
+
+.services-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 2rem;
+  margin-top: 2rem;
+}
+
+/* —— Общий ритм секций: один отступ и одни поля —— */
+.services-section {
+  padding: var(--section-space) var(--svc-gutter) 0;
+  scroll-margin-top: var(--header-h);
+}
+
+.services-h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-h2);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1.05;
+  text-transform: uppercase;
+  color: var(--color-ink);
+}
+
+.services-h2--sm {
+  font-size: var(--text-h3);
+}
+
+.services-h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-h3);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  color: var(--color-ink);
+}
+
+.services-lead,
+.services-text {
+  margin: 0;
+  font-family: var(--font-body);
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  line-height: var(--leading-body);
+  color: var(--color-text-secondary);
+}
+
+.services-lead {
+  max-width: 44ch;
+  font-size: var(--text-body-lg);
+}
+
+.services-text {
+  max-width: 48ch;
+  margin-top: 0.75rem;
+  font-size: var(--text-body);
+}
+
+/* —— Направления: заголовок слева, текст справа; ниже две карточки —— */
+.services-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.5rem 4rem;
+  align-items: end;
+}
+
+.services-directions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3rem 1.5rem;
+  margin: 3.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.services-direction__media {
+  display: block;
+  aspect-ratio: 4 / 3;
+  margin-bottom: 1.5rem;
+  overflow: hidden;
+  background: var(--color-cream);
+}
+
+.services-direction__media img,
+.services-step__media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* —— Как мы работаем: фото 7/12 и этап 5/12, попеременно —— */
+.services-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 5rem;
+  margin: 3.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.services-step {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 2rem 5rem;
+  align-items: center;
+}
+
+.services-step--flip {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+}
+
+.services-step--flip .services-step__media {
+  order: 2;
+}
+
+.services-step__media {
+  display: block;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: var(--color-cream);
+}
+
+.services-step__body {
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--color-champagne);
+}
+
+.services-step__num {
+  display: block;
+  margin-bottom: 1rem;
+  font-family: var(--font-display);
+  font-size: var(--text-label-md);
+  font-weight: 400;
+  letter-spacing: var(--tracking-label);
+  line-height: var(--leading-label);
+  color: var(--color-text-secondary);
+}
+
+/* —— Итог и следующий шаг: кремовая плашка на всю ширину —— */
+.services-next {
+  margin-top: var(--section-space);
+  padding: 5rem var(--svc-gutter);
+  background: var(--color-cream);
+  scroll-margin-top: var(--header-h);
+}
+
+.services-next__inner {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3rem 5rem;
+}
+
+.services-next__col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.25rem;
+}
+
+.services-next__col + .services-next__col {
+  padding-left: 5rem;
+  border-left: 1px solid var(--color-champagne);
+}
+
+.services-next .ui-btn {
+  margin-top: 0.75rem;
+}
+
+/* баннер «Интерьеры» сразу после плашки — без зазора между ними */
+.services-page > .ff-banner,
+.services-page > [data-cv-block] > .ff-banner {
+  margin-top: 0;
+}
+
+@media (max-width: 900px) {
+  .services-intro,
+  .services-step,
+  .services-step--flip,
+  .services-next__inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .services-step--flip .services-step__media {
+    order: 0;
+  }
+
+  .services-next__col + .services-next__col {
+    padding: 2.5rem 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--color-champagne);
+  }
+}
+
+@media (max-width: 640px) {
+  .services-directions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .services-steps {
+    gap: 3.5rem;
+  }
+
+  .services-next {
+    padding: 3.5rem var(--svc-gutter);
+  }
+
+  .services-next .ui-btn {
+    width: 100%;
+  }
+}

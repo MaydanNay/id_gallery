@@ -1,0 +1,431 @@
+/* /contact/ — docs/content-brief.md §15 / этап 14c */
+
+.contact-page {
+  --contact-gutter: clamp(1.25rem, 5vw, 6rem);
+  --contact-section-y: 6rem; /* 96px */
+  --contact-gap: 6rem; /* 96px */
+  --contact-line: color-mix(in srgb, var(--color-ink) 14%, transparent);
+  --contact-label-soft: color-mix(in srgb, var(--color-ink) 68%, transparent);
+  background: var(--color-snow);
+  color: var(--color-ink);
+}
+
+.contact-page__label-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.contact-page__label-rule {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 1px;
+  background: var(--color-champagne);
+}
+
+.contact-page__label {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.875rem; /* 14px */
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  line-height: 1.3;
+  color: var(--color-ink);
+}
+
+/* —— Hero 70svh (без изменений логики) —— */
+.contact-page__hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: 100%;
+  height: 70svh;
+  min-height: 420px;
+  overflow: hidden;
+  background: var(--color-ink);
+  color: var(--color-snow);
+}
+
+.contact-page__hero-media {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.contact-page__hero-img,
+.contact-page__hero-ph {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.contact-page__hero-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--color-ink) 72%, transparent) 0%,
+    color-mix(in srgb, var(--color-ink) 28%, transparent) 45%,
+    color-mix(in srgb, var(--color-ink) 12%, transparent) 100%
+  );
+}
+
+.contact-page__hero-content {
+  position: relative;
+  z-index: 2;
+  padding: 0 var(--contact-gutter) clamp(3rem, 8vh, 5.5rem);
+  max-width: 42rem;
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 700ms var(--ease),
+    transform 700ms var(--ease);
+}
+
+.contact-page__hero.is-ready .contact-page__hero-content {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.contact-page__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 4.5vw, 3.75rem);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 0.95;
+  text-transform: uppercase;
+  color: var(--color-snow);
+}
+
+.contact-page__lead {
+  margin: 1rem 0 0;
+  max-width: 36rem;
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  line-height: var(--leading-body);
+  color: color-mix(in srgb, var(--color-snow) 90%, transparent);
+}
+
+/* —— 5 | 6 колонок, gap 96px; высоты столбцов равны —— */
+.contact-page__body {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  column-gap: var(--contact-gap);
+  align-items: stretch;
+  padding: var(--contact-section-y) var(--contact-gutter);
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity 600ms var(--ease),
+    transform 600ms var(--ease);
+}
+
+.contact-page__body.is-in {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.contact-page__left,
+.contact-page__form-block {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.contact-page__form-block {
+  grid-column: 2;
+}
+
+.contact-page__info {
+  flex: 0 0 auto;
+}
+
+.contact-page__pending-note {
+  margin: 1.5rem 0 0;
+  max-width: 28rem;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  line-height: var(--leading-body);
+  color: var(--color-text-muted);
+}
+
+.contact-page__rows {
+  margin: 1.5rem 0 0;
+  padding: 0;
+}
+
+.contact-page__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 1.25rem 0;
+  border-bottom: 1px solid var(--contact-line);
+}
+
+.contact-page__row:first-of-type {
+  border-top: 1px solid var(--contact-line);
+}
+
+.contact-page__row-label {
+  margin: 0;
+  flex: 0 0 auto;
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  line-height: 1.3;
+  color: var(--color-ink);
+}
+
+.contact-page__row-value {
+  margin: 0;
+  text-align: right;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  line-height: var(--leading-body);
+  color: var(--color-ink);
+}
+
+.contact-page__row-value a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.contact-page__row-value a:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Фото растягивается до низа панели формы */
+.contact-page__aside-media {
+  flex: 1 1 auto;
+  margin-top: 0;
+  min-height: 12rem;
+  overflow: hidden;
+  background: var(--color-cream);
+  aspect-ratio: 4 / 3;
+}
+
+.contact-page__info + .contact-page__aside-media {
+  margin-top: 3rem; /* 48px от блока информации */
+}
+
+.contact-page__body:has(.contact-page__form-block) .contact-page__aside-media {
+  aspect-ratio: auto;
+  height: auto;
+}
+
+.contact-page__aside-img,
+.contact-page__aside-ph {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Панель формы: Cream Ivory */
+.contact-page__form-panel {
+  margin-top: 1.5rem;
+  padding: 3rem; /* 48px */
+  background: var(--color-cream);
+  border: 0;
+  box-shadow: none;
+  flex: 1 1 auto;
+}
+
+/* тема запроса: видна клиенту, отдельно от сообщения */
+.contact-page__topic {
+  margin: 1rem 0 0;
+  padding: 0.75rem 1rem;
+  border-left: 1px solid var(--color-champagne);
+  background: var(--color-snow);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: var(--leading-body);
+  color: var(--color-ink);
+}
+
+.contact-page__form-lead {
+  margin: 0;
+  max-width: 32rem;
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  line-height: var(--leading-body);
+  color: var(--color-ink);
+}
+
+.contact-page__form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem; /* 20px между полями */
+  margin-top: 1.5rem;
+}
+
+.contact-page__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem; /* 8px подпись → поле */
+}
+
+.contact-page__field-label {
+  font-family: var(--font-display);
+  font-size: 0.875rem; /* 14px */
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  line-height: 1.3;
+  color: var(--contact-label-soft); /* 68% Warm Black */
+  transition: color 200ms var(--ease);
+}
+
+.contact-page__field:focus-within .contact-page__field-label,
+.contact-page__field.is-focus-force .contact-page__field-label {
+  color: var(--color-ink);
+}
+
+.contact-page__control {
+  box-sizing: border-box;
+  width: 100%;
+  height: 3.5rem; /* 56px */
+  margin: 0;
+  padding: 0 1rem; /* 0 16px */
+  border: 1px solid var(--contact-line); /* 14% Warm Black */
+  border-radius: 0;
+  background: var(--color-snow);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  line-height: var(--leading-body);
+  color: var(--color-ink);
+  appearance: none;
+  outline: none;
+  transition:
+    border-color 200ms var(--ease),
+    border-bottom-width 200ms var(--ease),
+    box-shadow 200ms var(--ease);
+}
+
+.contact-page__control::placeholder {
+  color: var(--color-text-muted);
+}
+
+.contact-page__control:focus,
+.contact-page__control:focus-visible,
+.contact-page__control.is-focus-force {
+  outline: none;
+  border-color: var(--color-olive);
+  border-bottom-width: 2px;
+  border-bottom-color: var(--color-olive);
+}
+
+.contact-page__control.is-error,
+.contact-page__field:has(.contact-page__control[aria-invalid='true'])
+  .contact-page__control {
+  border-color: var(--color-ink);
+  border-bottom-width: 1px;
+  border-bottom-color: var(--color-ink);
+}
+
+.contact-page__control--area {
+  height: auto;
+  min-height: 7.5rem; /* 4 строки ≈120px */
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+  resize: none;
+}
+
+.contact-page__error {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: var(--color-ink);
+}
+
+/* gap 20px + extra → 32px до кнопки */
+.contact-page__form-actions {
+  margin-top: calc(2rem - 1.25rem); /* 32px − 20px */
+}
+
+.contact-page__footer-gap {
+  height: 0.875rem; /* 14px Snow Ivory */
+  background: var(--color-snow);
+}
+
+@media (max-width: 899px) {
+  .contact-page__body {
+    grid-template-columns: 1fr;
+    row-gap: 3.5rem;
+    column-gap: 0;
+  }
+
+  .contact-page__form-block {
+    grid-column: 1;
+    order: 1;
+  }
+
+  .contact-page__left {
+    order: 2;
+  }
+
+  .contact-page__form-panel {
+    padding: 1.5rem; /* 24px */
+  }
+
+  .contact-page__aside-media {
+    aspect-ratio: 4 / 3;
+    flex: 0 0 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contact-page__hero-content,
+  .contact-page__body {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .contact-page__field-label,
+  .contact-page__control {
+    transition: none;
+  }
+}
+
+/* шоурум в контактах: название-ссылка и адрес под ним */
+.contact-page__showroom {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.contact-page__showroom + .contact-page__showroom {
+  margin-top: 0.75rem;
+}
+
+.contact-page__showroom span {
+  color: var(--color-text-secondary);
+}
