@@ -15,12 +15,16 @@ describe.skipIf(!started)('API сервера', () => {
     await ctx.pool.query('DELETE FROM admin_sessions')
     await ctx.pool.query("DELETE FROM content_overrides WHERE id LIKE 'test.%'")
     await ctx.pool.query("DELETE FROM products WHERE slug LIKE 'test-%'")
+    await ctx.pool.query("DELETE FROM brand_records WHERE slug LIKE 'test-%'")
+    await ctx.pool.query("DELETE FROM users WHERE email LIKE '%@audit-test.example'")
     cookie = (await login(base)).cookie
   })
 
   afterAll(async () => {
     await ctx.pool.query("DELETE FROM content_overrides WHERE id LIKE 'test.%'")
     await ctx.pool.query("DELETE FROM products WHERE slug LIKE 'test-%'")
+    await ctx.pool.query("DELETE FROM brand_records WHERE slug LIKE 'test-%'")
+    await ctx.pool.query("DELETE FROM users WHERE email LIKE '%@audit-test.example'")
     await ctx.close()
   })
 
@@ -222,6 +226,102 @@ describe.skipIf(!started)('API сервера', () => {
         { cookie },
       )
       expect(response.status).toBe(400)
+    })
+  })
+  describe('скрытые записи не попадают в публичный ответ', () => {
+    const draft = {
+      name: 'Секретная новинка',
+      brandSlug: 'test-brand',
+      categorySlug: 'sofas',
+      shortDescription: 'ещё не анонсирована',
+      price: '10 000',
+    }
+
+    it('товар: посетитель видит только slug и published=false, админ — всё', async () => {
+      expect(
+        (await send('PUT', '/api/products/test-draft', { data: draft, published: false }, { cookie })).status,
+      ).toBe(200)
+      expect(
+        (await send('PUT', '/api/products/test-shown', { data: { ...draft, name: 'Видимый', price: '100 000' }, published: true }, { cookie })).status,
+      ).toBe(200)
+      const find = async (slug: string, headers: Record<string, string> = {}) =>
+        (await (await fetch(`${base}/api/products`, { headers })).json()).items.find(
+          (item: { slug: string }) => item.slug === slug,
+        )
+      const anon = await find('test-draft')
+      expect(anon).toEqual({ slug: 'test-draft', published: false, data: {} })
+      expect(JSON.stringify(await (await fetch(`${base}/api/products`)).json())).not.toContain('Секретная новинка')
+      expect((await find('test-draft', { cookie })).data.name).toBe('Секретная новинка')
+      expect((await find('test-draft', { cookie })).data.price).toBe('10 000')
+      // опубликованный товар по-прежнему отдаётся с данными
+      expect((await find('test-shown')).data.name).toBe('Видимый')
+    })
+
+    it('цена скрытого товара не влияет на порядок цен посетителя', async () => {
+      const items: { slug: string; data: { priceRank?: number } }[] = (
+        await (await fetch(`${base}/api/products`)).json()
+      ).items
+      // цена скрытого товара самая низкая (10 000), но посетитель её не должен «чувствовать»: видимый товар (100 000) — первый по порядку
+      expect(items.find((item) => item.slug === 'test-shown')?.data.priceRank).toBe(1)
+    })
+
+    it('бренд: посетитель видит только slug и published=false, админ — всё', async () => {
+      expect(
+        (await send('PUT', '/api/brand-records/test-hidden-brand', { data: { name: 'Секретный бренд' }, published: false }, { cookie })).status,
+      ).toBe(200)
+      expect(
+        (await send('PUT', '/api/brand-records/test-shown-brand', { data: { name: 'Открытый бренд' }, published: true }, { cookie })).status,
+      ).toBe(200)
+      const get = async (headers: Record<string, string> = {}) =>
+        (await (await fetch(`${base}/api/brand-records`, { headers })).json()).items as {
+          slug: string
+          published: boolean
+          data: { name?: string }
+        }[]
+      const anon = await get()
+      expect(anon.find((item) => item.slug === 'test-hidden-brand')).toEqual({ slug: 'test-hidden-brand', published: false, data: {} })
+      expect(JSON.stringify(anon)).not.toContain('Секретный бренд')
+      expect(anon.find((item) => item.slug === 'test-shown-brand')?.data.name).toBe('Открытый бренд')
+      expect((await get({ cookie })).find((item) => item.slug === 'test-hidden-brand')?.data.name).toBe('Секретный бренд')
+    })
+  })
+
+  describe('аккаунты посетителей: адрес не выдаётся временем и счётчиком', () => {
+    const post = (path: string, body: unknown) => send('POST', path, body)
+    const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)]
+    const timeLogin = async (email: string) => {
+      const start = performance.now()
+      const response = await post('/api/account/login', { email, password: 'wrong-password-1' })
+      expect(response.status).toBe(401)
+      return performance.now() - start
+    }
+
+    it('вход: время ответа не зависит от того, зарегистрирован ли адрес', async () => {
+      const known = 'known-user@audit-test.example'
+      expect((await post('/api/account/register', { name: 'Known', email: known, password: 'Passw0rd!123' })).status).toBe(201)
+      const existing: number[] = []
+      const missing: number[] = []
+      for (let i = 0; i < 6; i += 1) {
+        existing.push(await timeLogin(known))
+        missing.push(await timeLogin(`nobody-${i}@audit-test.example`))
+      }
+      // до исправления неизвестный адрес отвечал в ~20 раз быстрее (нет scrypt); допускаем разброс до 2 раз
+      expect(median(missing)).toBeGreaterThan(median(existing) * 0.5)
+    })
+
+    it('регистрация: удачная регистрация не сбрасывает счётчик, проверка адресов ограничена', async () => {
+      const results: number[] = []
+      for (let i = 0; i < 12; i += 1) {
+        // всегда один и тот же занятый адрес: каждый запрос — попытка узнать, зарегистрирован ли он
+        const response = await post('/api/account/register', {
+          name: 'Probe',
+          email: 'known-user@audit-test.example',
+          password: 'Passw0rd!123',
+        })
+        results.push(response.status)
+      }
+      expect(results).toContain(429)
+      expect(results.indexOf(429)).toBeLessThanOrEqual(10)
     })
   })
 })

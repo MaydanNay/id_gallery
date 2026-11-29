@@ -13,8 +13,8 @@ import { priceRanks } from '../src/lib/price.ts'
 
 /**
  * Товары из админки. data — объект товара в формате сайта (тип Product).
- * Публичный список отдаёт и скрытые (published=false), чтобы сайт мог
- * скрыть товар из кода с тем же slug.
+ * Публичный список отдаёт и скрытые (published=false), но без данных (только slug и флаг),
+ * чтобы сайт мог скрыть товар из кода с тем же slug.
  */
 type RecordRow = { slug: string; published: boolean; data: Record<string, unknown> }
 
@@ -47,19 +47,30 @@ function validate(
 router.get('/', async (req, res, next) => {
   try {
     const { rows } = await query(`SELECT slug, published, data FROM products ORDER BY created_at`)
-    /*
-     * Цены на сайте не показываются: посетителям API отдаёт вместо цены
-     * только её место по возрастанию (priceRank) — для сортировки каталога.
-     */
     const admin = await isValidSession(req.cookies?.[SESSION_COOKIE])
     const items = rows.map(rowToItem)
-    const ranks = priceRanks(items.map((item) => item.data?.price))
-    items.forEach((item, index) => {
+    /*
+     * Скрытая запись (published = false) отдаётся посетителям только как «slug + published: false»:
+     * сайту этого достаточно, чтобы скрыть товар из кода с тем же slug, а данные черновика
+     * (название, описание, фото, документы) наружу не уходят. Админ видит всё.
+     */
+    const visible = admin ? items : items.filter((item) => item.published)
+    /*
+     * Цены на сайте не показываются: посетителям API отдаёт вместо цены
+     * только её место по возрастанию (priceRank) среди видимых товаров — для сортировки каталога.
+     */
+    const ranks = priceRanks(visible.map((item) => item.data?.price))
+    const rankOf = new Map(visible.map((item, index) => [item, ranks[index]]))
+    items.forEach((item) => {
       if (!item.data || typeof item.data !== 'object') return
       delete item.data.priceRank
       if (admin) return
+      if (!item.published) {
+        item.data = {}
+        return
+      }
       delete item.data.price
-      const rank = ranks[index]
+      const rank = rankOf.get(item)
       if (rank != null) item.data.priceRank = rank
     })
     res.json({ items })

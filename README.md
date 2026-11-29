@@ -72,6 +72,8 @@ docker compose --env-file .env.docker up -d --build
 - PostgreSQL 16 — отдельный контейнер, данные в томе `pgdata`; загрузки — в томе `uploads`
 - демо-данные включаются при сборке: `VITE_DEMO_DATA=true`
 - по HTTPS (домен + сертификат за nginx) задайте `COOKIE_SECURE=1` и `TRUST_PROXY=1`
+- **при `TRUST_PROXY=1` порт приложения нельзя оставлять открытым наружу**: приложение верит заголовку `X-Forwarded-For`, и клиент, который достаёт порт напрямую, подделкой заголовка обойдёт ограничение попыток входа. Привяжите порт к локальному адресу (`APP_PORT=127.0.0.1:8081`) или закройте его firewall, оставив доступ только прокси
+- по обычному HTTP (без `COOKIE_SECURE=1`) пароль администратора и cookie сессии идут открытым текстом: так допустимо только в закрытой сети для демонстрации
 - обновление: `git pull && docker compose --env-file .env.docker up -d --build`
 - резервная копия базы: `docker compose exec db pg_dump -U id_gallery id_gallery > backup.sql`
 

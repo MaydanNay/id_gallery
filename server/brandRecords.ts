@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { requireAuth } from './auth.js'
+import { SESSION_COOKIE, isValidSession, requireAuth } from './auth.js'
 import { query } from './db.js'
 import {
   MAX_RECORD_JSON,
@@ -25,12 +25,19 @@ const rowToItem = (row: RecordRow) => ({
   data: row.data,
 })
 
-router.get('/', async (_req, res, next) => {
+router.get('/', async (req, res, next) => {
   try {
     const { rows } = await query(
       `SELECT slug, published, data FROM brand_records ORDER BY created_at`,
     )
-    res.json({ items: rows.map(rowToItem) })
+    const admin = await isValidSession(req.cookies?.[SESSION_COOKIE])
+    /*
+     * Скрытый бренд (published = false) посетителям отдаётся без данных: сайту нужен только
+     * slug и флаг, чтобы скрыть бренд из кода с тем же slug. Админ видит всё.
+     */
+    res.json({
+      items: rows.map(rowToItem).map((item) => (admin || item.published ? item : { ...item, data: {} })),
+    })
   } catch (err) {
     next(err)
   }

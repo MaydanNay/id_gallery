@@ -7,33 +7,52 @@ const COOKIE = 'id_gallery_user'
 const SESSION_DAYS = 30
 const LOGIN_WINDOW_MS = 15 * 60 * 1000
 const LOGIN_MAX_ATTEMPTS = 30
-const loginAttempts = new Map()
+/* регистрация — единственный способ проверить занятость адреса, поэтому лимит у неё строже */
+const REGISTER_MAX_ATTEMPTS = 10
 
 type UserRow = { id: number; email: string; name: string; password_hash?: string }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-function allowAttempt(ip: string) {
-  const key = ip || 'unknown'
-  const now = Date.now()
-  const entry = loginAttempts.get(key) || { count: 0, start: now }
-  if (now - entry.start > LOGIN_WINDOW_MS) {
-    entry.count = 0
-    entry.start = now
+/** Ограничение попыток по адресу клиента: свой счётчик на каждое действие */
+function makeLimiter(max: number) {
+  const attempts = new Map<string, { count: number; start: number }>()
+  return {
+    allow(ip: string) {
+      const key = ip || 'unknown'
+      const now = Date.now()
+      const entry = attempts.get(key) || { count: 0, start: now }
+      if (now - entry.start > LOGIN_WINDOW_MS) {
+        entry.count = 0
+        entry.start = now
+      }
+      entry.count += 1
+      attempts.set(key, entry)
+      return entry.count <= max
+    },
+    clear(ip: string) {
+      attempts.delete(ip || 'unknown')
+    },
   }
-  entry.count += 1
-  loginAttempts.set(key, entry)
-  return entry.count <= LOGIN_MAX_ATTEMPTS
 }
 
-function clearAttempts(ip: string) {
-  loginAttempts.delete(ip || 'unknown')
-}
+const loginLimiter = makeLimiter(LOGIN_MAX_ATTEMPTS)
+const registerLimiter = makeLimiter(REGISTER_MAX_ATTEMPTS)
 
 function hashPassword(password: string) {
   const salt = crypto.randomBytes(16)
   const hash = crypto.scryptSync(password, salt, 64)
   return `${salt.toString('hex')}:${hash.toString('hex')}`
+}
+
+/*
+ * Фиктивный хеш: при входе с неизвестным адресом пароль всё равно сравнивается (тот же scrypt),
+ * поэтому время ответа не выдаёт, зарегистрирован ли адрес.
+ */
+let dummyHash = ''
+function getDummyHash() {
+  if (!dummyHash) dummyHash = hashPassword(crypto.randomBytes(16).toString('hex'))
+  return dummyHash
 }
 
 function verifyPassword(password: string, stored: unknown) {
@@ -120,7 +139,7 @@ router.get('/me', async (req, res, next) => {
 router.post('/register', async (req, res, next) => {
   try {
     const ip = req.ip || req.socket?.remoteAddress || 'unknown'
-    if (!allowAttempt(ip)) {
+    if (!registerLimiter.allow(ip)) {
       res.status(429).json({ error: 'Слишком много попыток. Подождите 15 минут.' })
       return
     }
@@ -171,7 +190,7 @@ router.post('/register', async (req, res, next) => {
       }
       throw err
     }
-    clearAttempts(ip)
+    /* счётчик регистраций не сбрасывается: иначе удачная регистрация открывала бы новые попытки проверки адресов */
     const { token, expires } = await createUserSession(user.id)
     res.cookie(COOKIE, token, cookieOptions(expires))
     res.status(201).json({ user: publicUser(user) })
@@ -183,7 +202,7 @@ router.post('/register', async (req, res, next) => {
 router.post('/login', async (req, res, next) => {
   try {
     const ip = req.ip || req.socket?.remoteAddress || 'unknown'
-    if (!allowAttempt(ip)) {
+    if (!loginLimiter.allow(ip)) {
       res.status(429).json({ error: 'Слишком много попыток. Подождите 15 минут.' })
       return
     }
@@ -207,12 +226,14 @@ router.post('/login', async (req, res, next) => {
       [email],
     )
     const row = result.rows[0]
-    if (!row || !verifyPassword(password, row.password_hash)) {
+    /* пароль сравнивается всегда (для неизвестного адреса — с фиктивным хешем): одинаковое время ответа */
+    const passwordOk = verifyPassword(password, row ? row.password_hash : getDummyHash())
+    if (!row || !passwordOk) {
       res.status(401).json({ error: 'Неверный email или пароль' })
       return
     }
 
-    clearAttempts(ip)
+    loginLimiter.clear(ip)
     const { token, expires } = await createUserSession(row.id)
     res.cookie(COOKIE, token, cookieOptions(expires))
     res.json({ user: publicUser(row) })
