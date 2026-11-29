@@ -40,7 +40,7 @@ export function ContentProvider({ children }: { children: ReactNode }) {
     setOverrides(
       Object.fromEntries(
         Object.entries(raw).filter(
-          ([id, value]: [string, unknown]) => id in defaults && typeof value === 'string',
+          ([id, value]: [string, unknown]) => Object.hasOwn(defaults, id) && typeof value === 'string',
         ),
       ),
     )

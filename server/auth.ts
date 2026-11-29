@@ -97,6 +97,8 @@ export function clearLoginAttempts(ip: string) {
 export async function createSession() {
   const token = crypto.randomBytes(32).toString('hex')
   const expires = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000)
+  /* сессии, выданные при прежних логине и пароле, удаляются: иначе при возврате пароля они ожили бы */
+  await query(`DELETE FROM admin_sessions WHERE credentials <> $1`, [credentialsFingerprint()])
   await query(`INSERT INTO admin_sessions (token, expires_at, credentials) VALUES ($1, $2, $3)`, [
     token,
     expires.toISOString(),

@@ -140,10 +140,15 @@ async function insertSeed(client: PoolClient, list: SeedArticle[]) {
 /** Демо-стенд для заказчика: те же флаги, что и у сайта */
 const demoData = ['true', '1'].includes(String(process.env.VITE_DEMO_DATA ?? '').toLowerCase())
 
+/* после первого успешного сида флаг помним в памяти: публичные запросы не должны каждый раз открывать транзакцию */
+let seeded = false
+
 async function ensureSeeded() {
+  if (seeded) return
   await runOnceSeed('news_seeded', (client) => insertSeed(client, defaultNews))
   /* демо-события — один раз: удалённые в админке не возвращаются */
   if (demoData) await runOnceSeed('news_demo_seeded', (client) => insertSeed(client, demoNews))
+  seeded = true
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

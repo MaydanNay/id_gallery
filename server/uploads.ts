@@ -1,3 +1,4 @@
+import fs from 'node:fs/promises'
 import path from 'node:path'
 import { Router } from 'express'
 import multer from 'multer'
@@ -24,20 +25,39 @@ const upload = multer({
 
 const router = Router()
 
-router.post('/', requireAuth, upload.single('file'), (req, res) => {
-  const file = req.file
-  if (!file) {
-    res.status(400).json({ error: 'Файл не получен' })
-    return
-  }
-  if (file.mimetype.startsWith('image/') && file.size > IMAGE_LIMIT) {
-    res.status(400).json({ error: 'Фото больше 20 МБ' })
-    return
-  }
-  res.json({
-    url: `/uploads/${path.basename(file.filename)}`,
-    name: file.originalname,
-    mime: file.mimetype,
+router.post('/', requireAuth, (req, res, next) => {
+  upload.single('file')(req, res, async (err: unknown) => {
+    if (err) {
+      /* лимит размера и лишние поля — ошибка запроса (4xx), а не сбой сервера */
+      if (err instanceof multer.MulterError) {
+        const message =
+          err.code === 'LIMIT_FILE_SIZE' ? 'Файл больше 50 МБ' : 'Не удалось принять файл'
+        next(Object.assign(new Error(message), { status: 400 }))
+        return
+      }
+      next(err)
+      return
+    }
+    try {
+      const file = req.file
+      if (!file) {
+        res.status(400).json({ error: 'Файл не получен' })
+        return
+      }
+      if (file.mimetype.startsWith('image/') && file.size > IMAGE_LIMIT) {
+        /* уже записанный на диск файл не оставляем */
+        await fs.unlink(file.path).catch(() => {})
+        res.status(400).json({ error: 'Фото больше 20 МБ' })
+        return
+      }
+      res.json({
+        url: `/uploads/${path.basename(file.filename)}`,
+        name: file.originalname,
+        mime: file.mimetype,
+      })
+    } catch (error) {
+      next(error)
+    }
   })
 })
 
