@@ -25,7 +25,8 @@ COPY server ./server
 COPY src ./src
 COPY public ./public
 COPY --from=build /app/dist ./dist
-RUN mkdir -p uploads && chown -R node:node /app
+# писать процессу нужно только в uploads; код остаётся у root и недоступен для записи
+RUN mkdir -p uploads && chown node:node uploads
 USER node
 EXPOSE 3001
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \

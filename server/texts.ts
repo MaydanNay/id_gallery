@@ -10,7 +10,7 @@ async function loadOverrides() {
   const { rows } = await query(`SELECT id, value FROM site_texts`)
   return Object.fromEntries(
     rows
-      .filter((row) => row.id in defaults && typeof row.value === 'string')
+      .filter((row) => Object.hasOwn(defaults, row.id) && typeof row.value === 'string')
       .map((row) => [row.id, row.value]),
   )
 }
@@ -37,7 +37,7 @@ router.put('/', requireAuth, async (req, res, next) => {
     try {
       await client.query('BEGIN')
       for (const [id, value] of Object.entries(patch)) {
-        if (!(id in defaults)) continue
+        if (!Object.hasOwn(defaults, id)) continue
         const normalized = normalizeTextValue(id, value)
         if (normalized === defaults[id]) {
           await client.query(`DELETE FROM site_texts WHERE id = $1`, [id])
@@ -76,7 +76,7 @@ router.delete('/', requireAuth, async (_req, res, next) => {
 router.delete('/:id', requireAuth, async (req, res, next) => {
   try {
     const defaults = getDefaultTextMap()
-    if (!(String(req.params.id) in defaults)) {
+    if (!Object.hasOwn(defaults, String(req.params.id))) {
       res.status(404).json({ error: 'Неизвестное поле' })
       return
     }

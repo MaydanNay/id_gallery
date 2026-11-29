@@ -324,4 +324,48 @@ describe.skipIf(!started)('API сервера', () => {
       expect(results.indexOf(429)).toBeLessThanOrEqual(10)
     })
   })
+  describe('укрепление: кэш, второй рубеж против CSRF, ключи текстов, сессии, загрузка', () => {
+    it('ответы API не кэшируются общим кэшем', async () => {
+      for (const url of ['/api/products', '/api/brand-records', '/api/auth/me', '/api/account/me', '/api/news']) {
+        const response = await fetch(`${base}${url}`)
+        expect(response.headers.get('cache-control'), url).toBe('private, no-store')
+      }
+    })
+
+    it('Sec-Fetch-Site: cross-site отклоняется, same-origin проходит', async () => {
+      const cross = await send('POST', '/api/auth/logout', undefined, { 'sec-fetch-site': 'cross-site' })
+      expect(cross.status).toBe(403)
+      const same = await send('POST', '/api/auth/logout', undefined, { 'sec-fetch-site': 'same-origin' })
+      expect(same.status).toBe(200)
+    })
+
+    it('ключи прототипа не считаются слотами текстов', async () => {
+      const put = await send('PUT', '/api/texts', { texts: { constructor: 'x', toString: 'y' } }, { cookie })
+      expect(put.status).toBe(200)
+      const rows = await ctx.pool.query("SELECT id FROM site_texts WHERE id IN ('constructor', 'toString')")
+      expect(rows.rowCount).toBe(0)
+      const overrides = (await (await fetch(`${base}/api/texts`)).json()).overrides
+      expect(Object.hasOwn(overrides, 'constructor')).toBe(false)
+      expect((await send('DELETE', '/api/texts/constructor', undefined, { cookie })).status).toBe(404)
+    })
+
+    it('при входе удаляются сессии, выданные при другом логине или пароле', async () => {
+      const stale = 'e'.repeat(64)
+      await ctx.pool.query(
+        "INSERT INTO admin_sessions (token, expires_at, credentials) VALUES ($1, now() + interval '1 day', 'old-credentials')",
+        [stale],
+      )
+      expect((await login(base)).status).toBe(200)
+      const left = await ctx.pool.query('SELECT 1 FROM admin_sessions WHERE token = $1', [stale])
+      expect(left.rowCount).toBe(0)
+      cookie = (await login(base)).cookie
+    })
+
+    it('загрузка: лишнее поле формы — ошибка запроса (400), а не сбой сервера', async () => {
+      const form = new FormData()
+      form.append('other', new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' }), 'a.png')
+      const response = await fetch(`${base}/api/upload`, { method: 'POST', body: form, headers: { cookie } })
+      expect(response.status).toBe(400)
+    })
+  })
 })

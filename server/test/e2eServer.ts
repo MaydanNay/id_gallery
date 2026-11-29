@@ -31,6 +31,12 @@ if (!ctx) {
   console.error('PostgreSQL недоступен — браузерные тесты не запустятся')
   process.exit(1)
 }
+/* разрушающая очистка только в тестовой базе: имя из TEST_DATABASE_URL проверяем */
+const dbName = new URL(process.env.DATABASE_URL || 'postgresql://x/none').pathname.slice(1)
+if (!/_(test|e2e)$/.test(dbName)) {
+  console.error(`Отказ: база «${dbName}» не похожа на тестовую (имя должно оканчиваться на _test или _e2e)`)
+  process.exit(1)
+}
 await ctx.pool.query(
   'TRUNCATE content_overrides, products, brand_records, site_texts, media_slots, admin_sessions, user_sessions, users',
 )

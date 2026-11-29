@@ -53,8 +53,22 @@ export function createApp() {
    * CORS не нужен: запросы с чужих сайтов браузер не пропустит.
    * Изменяющие запросы с чужим Origin отклоняются (защита от CSRF).
    */
+  /*
+   * Ответы API зависят от cookie (админ видит цены и скрытые записи, посетитель нет): общий кэш
+   * не должен отдавать ответ одного другому.
+   */
+  app.use('/api', (_req, res, next) => {
+    res.setHeader('Cache-Control', 'private, no-store')
+    next()
+  })
+
   app.use('/api', (req, res, next) => {
     if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next()
+    /* второй рубеж к проверке Origin: браузер сам сообщает, что запрос пришёл с другого сайта */
+    if (req.get('sec-fetch-site') === 'cross-site') {
+      res.status(403).json({ error: 'Запрос с другого сайта отклонён' })
+      return
+    }
     const origin = req.get('origin')
     if (origin) {
       let host = ''
